@@ -32,6 +32,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# raw brand files (optimised copies are in public/brand and public/media)
+/Photos and Infomation/
 
 # vercel
 .vercel
