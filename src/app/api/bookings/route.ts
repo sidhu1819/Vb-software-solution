@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { services } from "@/lib/content";
+import { services, site } from "@/lib/content";
+import {
+  buildAdminAlertEmail,
+  buildVisitorConfirmationEmail,
+  sendEmail,
+  type BookingDetails,
+} from "@/lib/email";
 import { isBookableDate, isValidSlot } from "@/lib/slots";
 
 const SERVICE_OPTIONS = new Set<string>([...services.map((service) => service.title), "Not sure yet"]);
@@ -123,7 +129,55 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json({ ok: true }, { status: 201 });
+    // The lead is saved. Emails are best effort: a mail failure never undoes the booking.
+    const booking: BookingDetails = {
+      name,
+      email,
+      phone,
+      company,
+      service,
+      budget,
+      message,
+      date,
+      slot,
+    };
+    const adminEmail = process.env.ADMIN_EMAIL || site.email;
+    const adminAlert = buildAdminAlertEmail(booking);
+    const visitorConfirmation = buildVisitorConfirmationEmail(booking);
+
+    const [adminResult, visitorResult] = await Promise.all([
+      sendEmail({
+        to: adminEmail,
+        subject: adminAlert.subject,
+        html: adminAlert.html,
+        text: adminAlert.text,
+        replyTo: email,
+      }),
+      sendEmail({
+        to: email,
+        subject: visitorConfirmation.subject,
+        html: visitorConfirmation.html,
+        text: visitorConfirmation.text,
+        replyTo: adminEmail,
+      }),
+    ]);
+
+    if (!adminResult.ok || !visitorResult.ok) {
+      console.error("Booking emails:", {
+        adminNotified: adminResult.ok,
+        confirmationSent: visitorResult.ok,
+      });
+    }
+
+    return NextResponse.json(
+      {
+        ok: true,
+        adminNotified: adminResult.ok,
+        confirmationSent: visitorResult.ok,
+        emailsSent: adminResult.ok && visitorResult.ok,
+      },
+      { status: 201 },
+    );
   } catch (error) {
     console.error("Booking request failed:", error);
     return NextResponse.json(

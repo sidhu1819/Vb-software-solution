@@ -19,6 +19,10 @@ npm run build
 npm run lint
 ```
 
+## Commit rules
+
+Follow `AGENTS.md`. Do not add AI attribution to commits.
+
 ## Design rules
 
 The visual system follows `SKILL.md` (landing page design skill):
@@ -41,22 +45,33 @@ The visual system follows `SKILL.md` (landing page design skill):
 ## Booking form status
 
 The form validates fields and slots in the browser and on the server.
-`POST /api/bookings` saves a lead to Supabase table `bookings` when these env vars are set in `.env.local`:
+`POST /api/bookings` does four things:
+
+1. Checks the details again on the server: fields, email, phone, service, date, and time slot.
+2. Saves the lead to Supabase table `bookings` with status `new`. One active booking per slot.
+3. Sends two emails through Resend: an alert to `ADMIN_EMAIL` and a confirmation to the visitor. Replies go to the other person.
+4. Tells the page which emails were sent. If mail fails, the booking is still saved and the page says the team will contact the visitor.
+
+Set these values in `.env.local` (copy `.env.example`):
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
+RESEND_API_KEY=
+RESEND_FROM=
+ADMIN_EMAIL=
 ```
 
-Run `supabase/schema.sql` in the Supabase SQL editor first.
+- **Supabase:** create a free project at https://supabase.com, open the SQL editor, run `supabase/schema.sql`, then copy the project URL and the service role key from Project Settings, API keys. The service role key is server only. Never put it in client code.
+- **Resend:** create an account at https://resend.com, add an API key, and verify your sending domain. Set `RESEND_FROM` to an address on that domain, like `VB Software Solutions <bookings@yourdomain.com>`. Resend only delivers to other people after the domain is verified.
+
 Without these values, the form shows a calm error with the phone and email fallback.
 
 ## Next steps
 
-1. Connect Supabase: save bookings, then send confirmation and admin alert emails.
-2. Admin login and dashboard: leads, appointments, status, notes, accept project and create customer login, customers, sales records, CSV export.
-3. Customer login: project status, updates and files, invoices, messages, profile.
-4. Add "Log in" links to the header and footer, then deploy to Vercel.
+1. Admin login and dashboard: leads, appointments, status, notes, accept project and create customer login, customers, sales records, CSV export.
+2. Customer login: project status, updates and files, invoices, messages, profile, and email sending for login details.
+3. Add "Log in" links to the header and footer, then deploy to Vercel.
 
 ## Brand files
 

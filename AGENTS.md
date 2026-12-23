@@ -15,3 +15,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+<!-- BEGIN:vb-commit-rules -->
+
+## Commit rules
+
+- Never add AI attribution to commits. Do not add "Co-Authored-By" lines for AI tools or "Generated with ..." footers.
+- Do not mention AI tools, models, or assistants in commit messages or pull request text.
+- Write commit messages in plain, imperative English. Say what changed and why in one or two short sentences.
+
+<!-- END:vb-commit-rules -->

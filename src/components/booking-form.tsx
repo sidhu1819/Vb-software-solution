@@ -103,7 +103,12 @@ export function BookingForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitError, setSubmitError] = useState("");
   const [status, setStatus] = useState<"idle" | "submitting" | "success">("idle");
-  const [saved, setSaved] = useState<{ date: string; slot: string; email: string } | null>(null);
+  const [saved, setSaved] = useState<{
+    date: string;
+    slot: string;
+    email: string;
+    emailsSent: boolean;
+  } | null>(null);
 
   useEffect(() => {
     // The earliest bookable date is set after mount so the prerendered page stays static.
@@ -167,7 +172,15 @@ export function BookingForm() {
         return;
       }
 
-      setSaved({ date: fields.date, slot: fields.slot, email: fields.email.trim() });
+      const emailsSent =
+        !!data && typeof data === "object" && "emailsSent" in data && data.emailsSent === true;
+
+      setSaved({
+        date: fields.date,
+        slot: fields.slot,
+        email: fields.email.trim(),
+        emailsSent,
+      });
       setStatus("success");
     } catch {
       setSubmitError(
@@ -188,8 +201,10 @@ export function BookingForm() {
         </span>
         <h3 className="heading-5 text-brown-deep">Appointment request sent.</h3>
         <p className="body-3 text-brown">
-          We saved your request for {formatBookingDate(saved.date)} at {formatSlot(saved.slot)} IST.
-          Our team will review your details before the call and contact you at {saved.email}.
+          We saved your request for {formatBookingDate(saved.date)} at {formatSlot(saved.slot)} IST.{" "}
+          {saved.emailsSent
+            ? `A confirmation email is on its way to ${saved.email}. Our team will review your details before the call.`
+            : `Our team will review your details before the call and contact you at ${saved.email}.`}
         </p>
         <p className="body-6 text-brown-soft">
           Need to change something? Call{" "}
