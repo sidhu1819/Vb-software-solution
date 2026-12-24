@@ -51,6 +51,9 @@ export function SiteHeader() {
         </ul>
 
         <div className="hidden items-center gap-100 lg:flex">
+          <Link href="/login" className="nav-link button-sm">
+            Log in
+          </Link>
           <Link href="/contact" className="btn-primary button-sm">
             Book a consultation
             <Icon name="arrow-right" size={16} weight="bold" />
@@ -117,6 +120,10 @@ export function SiteHeader() {
             <Link href="/contact" onClick={() => setOpen(false)} className="btn-primary button-lg w-full">
               Book a free consultation
               <Icon name="arrow-right" size={20} weight="bold" />
+            </Link>
+            <Link href="/login" onClick={() => setOpen(false)} className="btn-outline button-lg w-full">
+              <Icon name="lock" size={20} weight="bold" />
+              Customer log in
             </Link>
             <p className="caption-2 text-center text-brown-soft">
               Free consultation, no obligation.

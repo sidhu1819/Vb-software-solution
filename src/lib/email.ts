@@ -166,6 +166,53 @@ export function buildVisitorConfirmationEmail(booking: BookingDetails): EmailCon
   };
 }
 
+export type LoginDetails = {
+  name: string;
+  email: string;
+  password: string;
+  loginUrl: string;
+  projectTitle: string;
+};
+
+export function buildLoginDetailsEmail(details: LoginDetails): EmailContent {
+  const firstName = details.name.split(" ")[0] || details.name;
+
+  const html = emailShell(
+    "Your customer login is ready",
+    `<p style="margin:0 0 16px;">Hi ${escapeHtml(firstName)},</p>
+     <p style="margin:0 0 16px;">Good news. We accepted your project <strong>${escapeHtml(details.projectTitle)}</strong>. You can follow progress, updates, files, invoices, and messages from your customer login.</p>
+     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #eadcc3;border-bottom:1px solid #eadcc3;">
+       ${detailRow("Login page", details.loginUrl)}
+       ${detailRow("Email", details.email)}
+       ${detailRow("Temporary password", details.password)}
+     </table>
+     <p style="margin:24px 0 0;"><a href="${escapeHtml(details.loginUrl)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background-color:#5b4632;color:#f4d9a0;font-weight:600;text-decoration:none;">Open your login</a></p>
+     <p style="margin:24px 0 0;font-size:14px;line-height:20px;color:#7a6551;">Change this password after your first login under Profile. Keep these details private. If you did not expect this email, reply to us right away.</p>
+     <p style="margin:16px 0 0;font-size:14px;line-height:20px;color:#7a6551;">VB Software Solutions<br />Innovate. Develop. Deliver.</p>`,
+  );
+
+  const text = plainLines([
+    `Hi ${firstName},`,
+    "",
+    `Good news. We accepted your project "${details.projectTitle}". You can follow progress, updates, files, invoices, and messages from your customer login.`,
+    "",
+    `Login page: ${details.loginUrl}`,
+    `Email: ${details.email}`,
+    `Temporary password: ${details.password}`,
+    "",
+    "Change this password after your first login under Profile. Keep these details private.",
+    "",
+    "VB Software Solutions",
+    "Innovate. Develop. Deliver.",
+  ]);
+
+  return {
+    subject: `Your customer login for ${details.projectTitle}`,
+    html,
+    text,
+  };
+}
+
 function parseSender(value: string): { email: string; name?: string } | null {
   const trimmed = value.trim();
   const match = trimmed.match(/^(.+?)\s*<([^>]+)>$/);

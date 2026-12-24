@@ -89,7 +89,10 @@ export function SiteFooter() {
           <p className="caption-5 text-gold/70">
             © {year} VB Software Solutions. All rights reserved.
           </p>
-          <div className="flex items-center gap-300">
+          <div className="flex flex-wrap items-center gap-300">
+            <Link href="/login" className="footer-link caption-2 text-gold/80">
+              Log in
+            </Link>
             <Link href="/privacy" className="footer-link caption-2 text-gold/80">
               Privacy policy
             </Link>

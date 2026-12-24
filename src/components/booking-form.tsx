@@ -13,6 +13,10 @@ import {
   isValidSlot,
 } from "@/lib/slots";
 
+// Empty for local runs and single-host deploys. Set to the Render URL when the
+// site is split: frontend on Vercel, booking API on Render.
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
+
 const budgets = [
   "Not sure yet",
   "Under ₹10,000",
@@ -142,7 +146,7 @@ export function BookingForm() {
     setStatus("submitting");
 
     try {
-      const response = await fetch("/api/bookings", {
+      const response = await fetch(`${API_BASE}/api/bookings`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
