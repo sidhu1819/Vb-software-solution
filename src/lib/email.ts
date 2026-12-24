@@ -166,29 +166,46 @@ export function buildVisitorConfirmationEmail(booking: BookingDetails): EmailCon
   };
 }
 
-export async function sendEmail(message: EmailMessage): Promise<SendResult> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM;
-  const baseUrl = (process.env.RESEND_API_URL || "https://api.resend.com").replace(/\/$/, "");
+function parseSender(value: string): { email: string; name?: string } | null {
+  const trimmed = value.trim();
+  const match = trimmed.match(/^(.+?)\s*<([^>]+)>$/);
+  const email = (match ? match[2] : trimmed).trim();
+  const name = match ? match[1].trim().replace(/^"|"$/g, "") : "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return null;
+  }
+  return name ? { email, name } : { email };
+}
 
-  if (!apiKey || !from) {
+export async function sendEmail(message: EmailMessage): Promise<SendResult> {
+  const apiKey = process.env.BREVO_API_KEY;
+  const fromValue = process.env.EMAIL_FROM;
+  const baseUrl = (process.env.BREVO_API_URL || "https://api.brevo.com").replace(/\/$/, "");
+
+  if (!apiKey || !fromValue) {
     return { ok: false, error: "Email is not configured." };
   }
 
+  const sender = parseSender(fromValue);
+  if (!sender) {
+    return { ok: false, error: "Email sender address is not valid." };
+  }
+
   try {
-    const response = await fetch(`${baseUrl}/emails`, {
+    const response = await fetch(`${baseUrl}/v3/smtp/email`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${apiKey}`,
+        "api-key": apiKey,
         "Content-Type": "application/json",
+        Accept: "application/json",
       },
       body: JSON.stringify({
-        from,
-        to: [message.to],
+        sender,
+        to: [{ email: message.to }],
         subject: message.subject,
-        html: message.html,
-        text: message.text,
-        ...(message.replyTo ? { reply_to: message.replyTo } : {}),
+        htmlContent: message.html,
+        textContent: message.text,
+        ...(message.replyTo ? { replyTo: { email: message.replyTo } } : {}),
       }),
       cache: "no-store",
     });
