@@ -185,24 +185,23 @@ Without the Supabase values, the booking form shows a calm error with phone and 
 
 ## Deploy (CI/CD)
 
-`.github/workflows/deploy.yml` runs on every push to `main`, every pull request to `main`, and on manual start.
+`.github/workflows/deploy.yml` runs on every push to `main` and on pull requests.
+It installs packages, then lints and builds both `backend/` and `frontend/`.
 
-1. `check`: installs packages, then lints and builds both `backend/` and `frontend/`. A failure stops the deploy.
-2. `deploy-render`: triggers the Render deploy hook after the check passes.
-3. `deploy-vercel`: pulls settings, builds, and deploys the production frontend to Vercel from the `frontend/` folder after the check passes.
-
-`frontend/vercel.json` sets `git.deploymentEnabled` to `false`, so Vercel does not deploy on push by itself. Only the workflow deploys.
+Vercel and Render deploy from GitHub on every push to `main` by themselves.
+No GitHub secrets are needed.
 
 ### Render service (backend)
 
 In Render, create or edit the service:
 
 - Type: Web Service
+- Repository: this repo, branch `main`
 - Root Directory: `backend`
 - Build Command: `npm ci && npm run build`
 - Start Command: `npm start`
 - Health Check Path: `/api/health`
-- Auto-Deploy: No (the workflow starts deploys)
+- Auto-Deploy: Yes
 - Environment: the backend values above. Render sets `PORT`; do not add it.
 
 After the deploy, open the Render URL. You should see a small JSON message with
@@ -212,28 +211,19 @@ After the deploy, open the Render URL. You should see a small JSON message with
 
 In Vercel, open the project:
 
+- Git repository: this repo, branch `main`
 - Root Directory: `frontend`
 - Framework Preset: Next.js
 - Environment: the three frontend values above.
 
 Now the Vercel URL shows the site. The Render URL only answers API calls.
 
-### GitHub secrets
-
-Add these repository secrets in GitHub: Settings, Secrets and variables, Actions.
-
-- `RENDER_DEPLOY_HOOK`: Render service, Settings, Deploy Hook, copy the URL.
-- `VERCEL_TOKEN`: Vercel account settings, Tokens, create a token.
-- `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`: run `npx vercel link` in the `frontend` folder, then read `orgId` and `projectId` from `frontend/.vercel/project.json`.
-
-Do not put the Supabase, Brevo, or session values in GitHub Secrets. They belong in the Vercel and Render dashboards.
-
 ### After the folder change
 
 You must update the Root Directory in both hosts once:
 
 - Vercel project: Settings, General, Root Directory, set to `frontend`.
-- Render service: Settings, General, Root Directory, set to `backend`.
+- Render service: Settings, General, Root Directory, set to `backend`, and set Auto-Deploy to Yes.
 - In both dashboards, move the env values to the new names listed above. Remove the old Supabase and Brevo values from Vercel; the frontend does not need them.
 
 ## Brand files
