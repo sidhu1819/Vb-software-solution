@@ -90,9 +90,17 @@ export function LoginForm({ portal }: { portal: "admin" | "customer" }) {
       </div>
 
       <div className="flex flex-col gap-75">
-        <label htmlFor={`${prefix}-password`} className="title-4 text-brown-deep">
-          Password
-        </label>
+        <div className="flex items-center justify-between gap-100">
+          <label htmlFor={`${prefix}-password`} className="title-4 text-brown-deep">
+            Password
+          </label>
+          <Link
+            href={`/forgot-password?portal=${portal}`}
+            className="caption-2 text-brown underline decoration-ember decoration-2 underline-offset-4"
+          >
+            Forgot password?
+          </Link>
+        </div>
         <input
           id={`${prefix}-password`}
           name="password"

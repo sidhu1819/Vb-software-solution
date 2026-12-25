@@ -15,6 +15,7 @@ const adminNav: DashboardNavItem[] = [
   { href: "/admin/projects", label: "Projects" },
   { href: "/admin/sales", label: "Sales" },
   { href: "/admin/messages", label: "Messages" },
+  { href: "/admin/team", label: "Team" },
 ];
 
 export default async function AdminDashboardLayout({ children }: { children: ReactNode }) {

@@ -213,6 +213,111 @@ export function buildLoginDetailsEmail(details: LoginDetails): EmailContent {
   };
 }
 
+export type PasswordResetDetails = {
+  name?: string;
+  email: string;
+  resetUrl: string;
+  role: "admin" | "customer";
+};
+
+export function buildPasswordResetEmail(details: PasswordResetDetails): EmailContent {
+  const firstName = details.name ? details.name.split(" ")[0] || details.name : "";
+  const greeting = firstName ? `Hi ${firstName},` : "Hi,";
+  const portalLabel = details.role === "admin" ? "admin" : "customer";
+
+  const html = emailShell(
+    "Set a new password",
+    `<p style="margin:0 0 16px;">${escapeHtml(greeting)}</p>
+     <p style="margin:0 0 16px;">We got a request to reset the password for your VB Software Solutions ${portalLabel} account (${escapeHtml(details.email)}).</p>
+     <p style="margin:0 0 16px;"><a href="${escapeHtml(details.resetUrl)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background-color:#5b4632;color:#f4d9a0;font-weight:600;text-decoration:none;">Set a new password</a></p>
+     <p style="margin:0 0 16px;">This link works for 1 hour and can be used one time. If the button does not open, copy this link into your browser:</p>
+     <p style="margin:0 0 16px;word-break:break-all;font-size:14px;line-height:20px;"><a href="${escapeHtml(details.resetUrl)}" style="color:#5b4632;">${escapeHtml(details.resetUrl)}</a></p>
+     <p style="margin:24px 0 0;font-size:14px;line-height:20px;color:#7a6551;">If you did not ask for this, ignore this email. Your password will stay the same.</p>
+     <p style="margin:16px 0 0;font-size:14px;line-height:20px;color:#7a6551;">VB Software Solutions<br />Innovate. Develop. Deliver.</p>`,
+  );
+
+  const text = plainLines([
+    greeting,
+    "",
+    `We got a request to reset the password for your VB Software Solutions ${portalLabel} account (${details.email}).`,
+    "",
+    `Set a new password: ${details.resetUrl}`,
+    "",
+    "This link works for 1 hour and can be used one time.",
+    "If you did not ask for this, ignore this email. Your password will stay the same.",
+    "",
+    "VB Software Solutions",
+    "Innovate. Develop. Deliver.",
+  ]);
+
+  return {
+    subject: "Reset your VB Software Solutions password",
+    html,
+    text,
+  };
+}
+
+export type AdminLoginDetails = {
+  name: string;
+  email: string;
+  password: string;
+  loginUrl: string;
+};
+
+export function buildAdminLoginDetailsEmail(details: AdminLoginDetails): EmailContent {
+  const firstName = details.name.split(" ")[0] || details.name;
+
+  const html = emailShell(
+    "Your admin login is ready",
+    `<p style="margin:0 0 16px;">Hi ${escapeHtml(firstName)},</p>
+     <p style="margin:0 0 16px;">You now have admin access to the VB Software Solutions dashboard. Use the details below to sign in.</p>
+     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #eadcc3;border-bottom:1px solid #eadcc3;">
+       ${detailRow("Login page", details.loginUrl)}
+       ${detailRow("Email", details.email)}
+       ${detailRow("Temporary password", details.password)}
+     </table>
+     <p style="margin:24px 0 0;"><a href="${escapeHtml(details.loginUrl)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background-color:#5b4632;color:#f4d9a0;font-weight:600;text-decoration:none;">Open admin login</a></p>
+     <p style="margin:24px 0 0;font-size:14px;line-height:20px;color:#7a6551;">Use Forgot password on the admin login page to set your own password. Keep these details private.</p>
+     <p style="margin:16px 0 0;font-size:14px;line-height:20px;color:#7a6551;">VB Software Solutions<br />Innovate. Develop. Deliver.</p>`,
+  );
+
+  const text = plainLines([
+    `Hi ${firstName},`,
+    "",
+    "You now have admin access to the VB Software Solutions dashboard. Use the details below to sign in.",
+    "",
+    `Login page: ${details.loginUrl}`,
+    `Email: ${details.email}`,
+    `Temporary password: ${details.password}`,
+    "",
+    "Use Forgot password on the admin login page to set your own password. Keep these details private.",
+    "",
+    "VB Software Solutions",
+    "Innovate. Develop. Deliver.",
+  ]);
+
+  return {
+    subject: "Your VB Software Solutions admin login",
+    html,
+    text,
+  };
+}
+
+export function emailConfigError(): string | null {
+  const apiKey = (process.env.BREVO_API_KEY || "").trim();
+  const fromValue = (process.env.EMAIL_FROM || "").trim();
+  if (!apiKey || !fromValue) return "Email is not configured.";
+  if (apiKey.startsWith("xsmtpsib-")) {
+    return "BREVO_API_KEY is an SMTP key. Create a Brevo API key instead.";
+  }
+  if (!parseSender(fromValue)) return "Email sender address is not valid.";
+  return null;
+}
+
+export function isEmailConfigured(): boolean {
+  return emailConfigError() === null;
+}
+
 function parseSender(value: string): { email: string; name?: string } | null {
   const trimmed = value.trim();
   const match = trimmed.match(/^(.+?)\s*<([^>]+)>$/);
@@ -225,12 +330,13 @@ function parseSender(value: string): { email: string; name?: string } | null {
 }
 
 export async function sendEmail(message: EmailMessage): Promise<SendResult> {
-  const apiKey = process.env.BREVO_API_KEY;
-  const fromValue = process.env.EMAIL_FROM;
+  const apiKey = (process.env.BREVO_API_KEY || "").trim();
+  const fromValue = (process.env.EMAIL_FROM || "").trim();
   const baseUrl = (process.env.BREVO_API_URL || "https://api.brevo.com").replace(/\/$/, "");
 
-  if (!apiKey || !fromValue) {
-    return { ok: false, error: "Email is not configured." };
+  const configError = emailConfigError();
+  if (configError) {
+    return { ok: false, error: configError };
   }
 
   const sender = parseSender(fromValue);

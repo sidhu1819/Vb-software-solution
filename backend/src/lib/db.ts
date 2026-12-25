@@ -1,4 +1,5 @@
 import type {
+  AdminUser,
   Booking,
   BookingWithProject,
   Customer,
@@ -155,6 +156,28 @@ export async function findCustomerByAuthId(authUserId: string): Promise<Customer
   const rows = await dbSelect<Customer>(
     "customers",
     `select=*&auth_user_id=eq.${authUserId}&limit=1`,
+  );
+  return rows[0] ?? null;
+}
+
+// ---------- Admin users ----------
+
+export function listAdmins(): Promise<AdminUser[]> {
+  return dbSelect<AdminUser>("admins", "select=*&order=created_at.asc");
+}
+
+export async function findAdminByEmail(email: string): Promise<AdminUser | null> {
+  const rows = await dbSelect<AdminUser>(
+    "admins",
+    `select=*&email=eq.${encodeURIComponent(email.toLowerCase())}&limit=1`,
+  );
+  return rows[0] ?? null;
+}
+
+export async function findAdminByAuthId(authUserId: string): Promise<AdminUser | null> {
+  const rows = await dbSelect<AdminUser>(
+    "admins",
+    `select=*&auth_user_id=eq.${encodeURIComponent(authUserId)}&limit=1`,
   );
   return rows[0] ?? null;
 }

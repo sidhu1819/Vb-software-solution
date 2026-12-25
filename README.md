@@ -58,7 +58,7 @@ Local env values:
 - `frontend/.env`: `NEXT_PUBLIC_SITE_URL=http://localhost:3000`,
   `NEXT_PUBLIC_API_URL=http://localhost:4000`, and the same `SESSION_SECRET` as the backend.
 
-Run `supabase/schema.sql` in the Supabase SQL editor once.
+Run `supabase/schema.sql` in the Supabase SQL editor. Run it again after schema updates; it is safe to run on an existing database.
 
 ## Build and lint
 
@@ -93,6 +93,8 @@ Public pages (static, unchanged on every visit):
 - `/contact`: booking form with validation and fixed slots
 - `/privacy`, `/terms`, and a branded 404 page
 - `/login`: customer login. Log in links are in the header and footer.
+- `/forgot-password`: request a one-time password reset link by email, for customers and admins.
+- `/reset-password`: set a new password from the email link.
 
 Customer account (login required):
 
@@ -102,7 +104,7 @@ Customer account (login required):
 - `/account/messages`: message thread with the team
 - `/account/profile`: contact details and password change
 
-Admin (login required, email must match `ADMIN_EMAIL`):
+Admin (login required, primary admin from `ADMIN_EMAIL` or a co-admin login):
 
 - `/admin/login`
 - `/admin`: overview of leads, appointments, projects, payments, and unread messages
@@ -112,6 +114,7 @@ Admin (login required, email must match `ADMIN_EMAIL`):
 - `/admin/projects`, `/admin/projects/[id]`: project status, updates, uploads, links, and invoices
 - `/admin/sales`: manual sales records and invoices, filters, CSV export
 - `/admin/messages`: one thread per customer
+- `/admin/team`: list admin logins and create a co-admin login
 
 ## Booking form
 
@@ -140,7 +143,10 @@ The wake screen respects reduced motion.
 ## Accounts and dashboard
 
 - **No self sign up.** Customer logins are created only by the admin when accepting a lead. Accepting a lead creates the project, makes a Supabase Auth user with a random temporary password, links a customer row, and emails the login details through Brevo. The customer changes the password under Profile after the first login.
-- **Admin login.** Create the admin user by hand in Supabase, Authentication, Users. Use the email from `ADMIN_EMAIL` (default `vbsoftwaresolutions.founder@gmail.com`). Turn off public sign ups in Supabase under Authentication, Sign In / Providers.
+- **Admin login.** Create the first admin user by hand in Supabase, Authentication, Users. Use the email from `ADMIN_EMAIL` (default `vbsoftwaresolutions.founder@gmail.com`). Turn off public sign ups in Supabase under Authentication, Sign In / Providers.
+- **Co-admins.** An admin signs in, opens Team, and adds a name and email. This creates a Supabase Auth user with a temporary password, saves it in table `admins`, and emails the admin login details. Co-admins can use every dashboard page and can also add admins. The primary admin from `ADMIN_EMAIL` always stays active.
+- **Forgot password.** Both login pages have a Forgot password link. The backend makes a one-time token, saves its hash in table `password_resets` with a 1 hour expiry, and emails the link through Brevo. The email reply is the same for every address, so it does not reveal if a login exists. Only the newest link works, and it stops working after the password is changed.
+- **Password rules.** Passwords need at least 8 characters, with one letter and one number. The same rules apply to customer password change, admin reset, and password reset links.
 - **Sessions.** Login creates a signed, HTTP only cookie for 7 days. The frontend checks the cookie with `SESSION_SECRET` and forwards it to the backend. `SESSION_SECRET` must be the same on Vercel and Render. It is required now.
 - **Data access.** All tables have row level security with no public policies. Only the backend holds the Supabase service role key.
 - **Files.** Uploads up to 20 MB go to the Supabase Storage bucket `project-files`, which is created on the first upload. Downloads use `/api/files/[id]`, so only the admin and the project's customer can open a file. External links are also supported.
@@ -178,10 +184,56 @@ SESSION_SECRET=same-value-as-frontend
 ```
 
 - **Supabase:** create a free project at https://supabase.com, open the SQL editor, run `supabase/schema.sql`, then copy the project URL and keys from Project Settings, API keys. The publishable (anon) key goes in `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The secret (service role) key goes in `SUPABASE_SERVICE_ROLE_KEY` and stays on the server. Never expose it in the browser.
-- **Brevo:** create an account at https://app.brevo.com, open SMTP & API, create an API key, and verify a sender email under Senders, Domains & Dedicated IPs. Set `EMAIL_FROM` to a verified sender, like `VB Software Solutions <bookings@yourdomain.com>`.
+- **Brevo:** create an account at https://app.brevo.com, open SMTP & API, create an API key, and verify a sender email under Senders, Domains & Dedicated IPs. Set `EMAIL_FROM` to a verified sender, like `VB Software Solutions <bookings@yourdomain.com>`. Use an API key (it starts with `xkeysib-`), not an SMTP key (`xsmtpsib-`).
 - **NEXT_PUBLIC_SITE_URL on Render:** the Vercel URL. It is used for CORS and for the login link in customer emails.
 
-Without the Supabase values, the booking form shows a calm error with phone and email fallback, and the dashboard shows a setup notice. Without the Brevo values, bookings still save and login emails report as not sent.
+Without the Supabase values, the booking form shows a calm error with phone and email fallback, and the dashboard shows a setup notice. Without the Brevo values, bookings still save, login emails report as not sent, and password reset emails cannot be sent.
+
+## Check the Supabase setup
+
+Open the Supabase project, then SQL Editor, and run this query:
+
+```sql
+select table_name
+from information_schema.tables
+where table_schema = 'public'
+order by table_name;
+```
+
+You should see these 9 tables:
+
+```
+admins
+bookings
+customers
+invoices
+messages
+password_resets
+project_files
+project_updates
+projects
+```
+
+If a table is missing, run `supabase/schema.sql` again. To check that row level security is on for every table:
+
+```sql
+select tablename, rowsecurity
+from pg_tables
+where schemaname = 'public'
+order by tablename;
+```
+
+Every row should show `rowsecurity = true`. This query should return no rows, because all tables use no public policies:
+
+```sql
+select *
+from pg_policies
+where schemaname = 'public';
+```
+
+You can also open Table Editor in the left menu and see the same tables. The Storage bucket `project-files` is created on the first file upload. In Authentication, Users you should see the admin user and any customer or co-admin logins. If the app says tables are missing, the schema was not run on that Supabase project. Check that `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in Render belong to the same project.
+
+If the site shows a 502 error on the booking form or `permission denied for table` in the server logs, the backend key has no table grants. Run `supabase/schema.sql` again; the last lines grant the required access to `service_role`.
 
 ## Deploy (CI/CD)
 

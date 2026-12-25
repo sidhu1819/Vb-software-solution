@@ -9,6 +9,8 @@
 --   project_files    uploads and links attached to a project
 --   invoices         sales records and customer invoices
 --   messages         messages between the admin and a customer
+--   admins           co-admin logins created by an admin
+--   password_resets  one-time links for the Forgot password flow
 --
 -- All tables use row level security with no public policies. The website talks to
 -- Supabase from the server only, with the service role key.
@@ -159,6 +161,40 @@ create index if not exists messages_customer_idx
   on public.messages (customer_id, created_at);
 
 -- ---------------------------------------------------------------------------
+-- Admin users (co-admins). The primary admin comes from ADMIN_EMAIL.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.admins (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  auth_user_id uuid unique references auth.users (id) on delete cascade,
+  email text not null,
+  name text not null,
+  created_by text
+);
+
+create unique index if not exists admins_email_lower_idx
+  on public.admins (lower(email));
+
+-- ---------------------------------------------------------------------------
+-- Password reset links
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.password_resets (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  auth_user_id uuid not null references auth.users (id) on delete cascade,
+  email text not null,
+  role text not null check (role in ('admin', 'customer')),
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  used_at timestamptz
+);
+
+create index if not exists password_resets_user_idx
+  on public.password_resets (auth_user_id, created_at desc);
+
+-- ---------------------------------------------------------------------------
 -- Row level security: no public policies. Server routes use the service role key.
 -- ---------------------------------------------------------------------------
 
@@ -169,5 +205,13 @@ alter table public.project_updates enable row level security;
 alter table public.project_files enable row level security;
 alter table public.invoices enable row level security;
 alter table public.messages enable row level security;
+alter table public.admins enable row level security;
+alter table public.password_resets enable row level security;
 
-grant usage, select on sequence public.invoice_number_seq to service_role;
+-- The backend uses the service role key on the server only. Give that role
+-- access to every table and sequence in this schema. Browser keys get nothing.
+grant usage on schema public to service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+alter default privileges in schema public grant all privileges on tables to service_role;
+alter default privileges in schema public grant all privileges on sequences to service_role;

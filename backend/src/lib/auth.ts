@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { site } from "@/lib/content";
-import { findCustomerByAuthId } from "@/lib/db";
+import { findAdminByAuthId, findCustomerByAuthId } from "@/lib/db";
 
 export const SESSION_COOKIE = "vb_session";
 const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
@@ -121,7 +121,7 @@ export function isAuthConfigured(): boolean {
 }
 
 export function getAdminEmail(): string {
-  return (process.env.ADMIN_EMAIL || site.email).toLowerCase();
+  return (process.env.ADMIN_EMAIL || site.email).trim().toLowerCase();
 }
 
 export function passwordMeetsRules(password: string): string {
@@ -151,6 +151,16 @@ export type AuthUser = {
   email: string;
   isAdminRole: boolean;
 };
+
+export async function isAdminAccount(user: AuthUser): Promise<boolean> {
+  if (user.email.toLowerCase() === getAdminEmail() || user.isAdminRole) return true;
+  try {
+    return Boolean(await findAdminByAuthId(user.id));
+  } catch (error) {
+    console.error("Admin lookup failed:", error);
+    return false;
+  }
+}
 
 export type SignInResult =
   | { ok: true; user: AuthUser }
@@ -224,9 +234,10 @@ export type CreateAuthUserResult =
   | { ok: true; id: string }
   | { ok: false; error: string; existing?: boolean };
 
-export async function createAuthUser(
+async function createAuthUserWithOptions(
   email: string,
   password: string,
+  options: { appMetadata?: Record<string, unknown>; failureMessage: string },
 ): Promise<CreateAuthUserResult> {
   const config = authConfig();
   if (!config) return { ok: false, error: "Login service is not connected yet." };
@@ -239,7 +250,12 @@ export async function createAuthUser(
         Authorization: `Bearer ${config.serviceKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ email, password, email_confirm: true }),
+      body: JSON.stringify({
+        email,
+        password,
+        email_confirm: true,
+        ...(options.appMetadata ? { app_metadata: options.appMetadata } : {}),
+      }),
       cache: "no-store",
     });
     const data = (await response.json().catch(() => null)) as
@@ -256,13 +272,75 @@ export async function createAuthUser(
         };
       }
       console.error("Create auth user failed:", response.status, detail);
-      return { ok: false, error: "Could not create the customer login. Try again." };
+      return { ok: false, error: options.failureMessage };
     }
 
     return { ok: true, id: data.id };
   } catch (error) {
     console.error("Create auth user request failed:", error);
     return { ok: false, error: "Could not reach the login service. Try again." };
+  }
+}
+
+export function createAuthUser(
+  email: string,
+  password: string,
+): Promise<CreateAuthUserResult> {
+  return createAuthUserWithOptions(email, password, {
+    failureMessage: "Could not create the customer login. Try again.",
+  });
+}
+
+export function createAdminAuthUser(
+  email: string,
+  password: string,
+): Promise<CreateAuthUserResult> {
+  return createAuthUserWithOptions(email, password, {
+    appMetadata: { role: "admin" },
+    failureMessage: "Could not create the admin login. Try again.",
+  });
+}
+
+export async function findAuthUserByEmail(
+  email: string,
+): Promise<{ id: string; email: string } | null> {
+  const config = authConfig();
+  if (!config) return null;
+
+  const target = email.trim().toLowerCase();
+  const perPage = 200;
+  try {
+    for (let page = 1; page <= 50; page += 1) {
+      const response = await fetch(
+        `${config.url}/auth/v1/admin/users?page=${page}&per_page=${perPage}`,
+        {
+          headers: {
+            apikey: config.serviceKey,
+            Authorization: `Bearer ${config.serviceKey}`,
+            Accept: "application/json",
+          },
+          cache: "no-store",
+        },
+      );
+      if (!response.ok) {
+        console.error("List auth users failed:", response.status, await response.text().catch(() => ""));
+        return null;
+      }
+      const data = (await response.json().catch(() => null)) as
+        | { id?: string; email?: string }[]
+        | { users?: { id?: string; email?: string }[] }
+        | null;
+      const users = Array.isArray(data) ? data : (data?.users ?? []);
+      const found = users.find((user) => String(user.email ?? "").toLowerCase() === target);
+      if (found?.id) {
+        return { id: found.id, email: String(found.email ?? target).toLowerCase() };
+      }
+      if (users.length < perPage) break;
+    }
+    return null;
+  } catch (error) {
+    console.error("List auth users request failed:", error);
+    return null;
   }
 }
 

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import {
   SESSION_COOKIE,
   createSessionToken,
-  getAdminEmail,
+  isAdminAccount,
   isAuthConfigured,
   resolveCustomerSession,
   sessionCookieOptions,
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   let redirectTo: string;
 
   if (portal === "admin") {
-    if (user.email !== getAdminEmail() && !user.isAdminRole) {
+    if (!(await isAdminAccount(user))) {
       return apiError("This account is not an admin. Use the customer login page.", 403);
     }
     session = { role: "admin", userId: user.id, email: user.email, name: "Admin" };
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
   } else {
     const resolved = await resolveCustomerSession(user);
     if (!resolved.ok) {
-      if (user.email === getAdminEmail() || user.isAdminRole) {
+      if (await isAdminAccount(user)) {
         return apiError("Use the admin login page for this account.", 403);
       }
       return apiError(resolved.error, 403);

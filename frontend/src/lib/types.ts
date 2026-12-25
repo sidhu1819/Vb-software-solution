@@ -71,6 +71,15 @@ export type Customer = {
   notes: string | null;
 };
 
+export type AdminUser = {
+  id: string;
+  created_at: string;
+  auth_user_id: string | null;
+  email: string;
+  name: string;
+  created_by: string | null;
+};
+
 export type CustomerBrief = {
   id: string;
   name: string;

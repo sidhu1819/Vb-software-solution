@@ -34,8 +34,9 @@ export default async function AdminLoginPage() {
       </div>
 
       <p className="caption-2 max-w-170 text-center text-brown-soft">
-        Use the admin email and password. If you have not created the admin user yet, add it in
-        Supabase, Authentication, Users, and turn off public sign ups.
+        Use your admin email and password. Forgot your password? Use the link on this form to get a
+        reset link by email. If you have not created the first admin user yet, add it in Supabase,
+        Authentication, Users, and turn off public sign ups.
       </p>
 
       <Link
