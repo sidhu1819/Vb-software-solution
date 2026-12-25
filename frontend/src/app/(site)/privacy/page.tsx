@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "Privacy policy",
   description:
     "How VB Software Solutions collects, uses, and protects the information you share through this website.",
+  alternates: { canonical: "/privacy" },
 };
 
 const lastUpdated = "23 December 2026";

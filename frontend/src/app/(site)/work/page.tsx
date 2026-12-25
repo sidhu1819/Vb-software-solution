@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Our work",
   description:
     "Projects delivered by VB Software Solutions: billing systems and POS for Amaravathi Ice Factory and a restaurant billing system for AR Spicy Darbar.",
+  alternates: { canonical: "/work" },
 };
 
 export default function WorkPage() {

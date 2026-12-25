@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   title: "Customer login",
   description:
     "Sign in to track your project status, updates, files, invoices, and messages from VB Software Solutions.",
+  robots: { index: false, follow: false },
 };
 
 export default async function LoginPage() {

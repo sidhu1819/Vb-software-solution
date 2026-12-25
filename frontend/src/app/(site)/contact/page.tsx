@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Book a free consultation",
   description:
     "Book a free 30 minute consultation with VB Software Solutions. Pick a slot Monday to Saturday, 10:00 to 19:00 IST.",
+  alternates: { canonical: "/contact" },
 };
 
 const contactItems = [

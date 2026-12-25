@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { CtaBand } from "@/components/cta-band";
@@ -17,6 +18,10 @@ import {
   steps,
 } from "@/lib/content";
 import { JsonLd, businessJsonLd, faqJsonLd } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 const highlightServices = [
   { icon: "receipt", label: "Billing systems and POS" },

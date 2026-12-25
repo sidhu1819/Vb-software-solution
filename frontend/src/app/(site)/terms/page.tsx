@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "Terms of service",
   description:
     "Terms for using the VB Software Solutions website and booking a consultation or project.",
+  alternates: { canonical: "/terms" },
 };
 
 const lastUpdated = "23 December 2026";

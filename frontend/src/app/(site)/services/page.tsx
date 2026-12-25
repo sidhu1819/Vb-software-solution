@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Services and pricing",
   description:
     "Software, app, and billing system development from VB Software Solutions. Landing pages from ₹5,000, billing systems from ₹10,000, web apps from ₹15,000, and maintenance from ₹1,000 per month.",
+  alternates: { canonical: "/services" },
 };
 
 export default function ServicesPage() {

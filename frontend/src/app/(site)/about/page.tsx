@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "About us",
   description:
     "VB Software Solutions is a software development studio based in Ravulapalem and Visakhapatnam, Andhra Pradesh, serving clients across India.",
+  alternates: { canonical: "/about" },
 };
 
 const approach = [

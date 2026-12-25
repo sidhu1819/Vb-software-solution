@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { BackendKeeper } from "@/components/backend-wake";
 import { DashboardNav, type DashboardNavItem } from "@/components/dashboard-nav";
@@ -6,6 +7,11 @@ import { LogoutButton } from "@/components/logout-button";
 import { requireAdmin } from "@/lib/session";
 
 export const instant = false;
+
+export const metadata: Metadata = {
+  title: "Admin dashboard",
+  robots: { index: false, follow: false },
+};
 
 const adminNav: DashboardNavItem[] = [
   { href: "/admin", label: "Overview" },
