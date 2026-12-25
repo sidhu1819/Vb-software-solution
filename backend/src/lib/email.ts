@@ -366,7 +366,11 @@ export async function sendEmail(message: EmailMessage): Promise<SendResult> {
     if (!response.ok) {
       const detail = await response.text().catch(() => "");
       console.error("Email send failed:", response.status, detail);
-      return { ok: false, error: `Email service returned ${response.status}.` };
+      const shortDetail = detail.replace(/\s+/g, " ").trim().slice(0, 200);
+      return {
+        ok: false,
+        error: `Email service returned ${response.status}.${shortDetail ? ` ${shortDetail}` : ""}`,
+      };
     }
 
     return { ok: true };

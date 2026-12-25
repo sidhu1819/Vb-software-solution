@@ -97,7 +97,10 @@ export async function POST(request: Request) {
       text: details.text,
       replyTo: getAdminEmail(),
     });
-    if (!result.ok) console.error("Password reset email failed:", result.error);
+    if (!result.ok) {
+      console.error("Password reset email failed:", result.error);
+      return apiOk({ message: genericMessage, mailError: result.error });
+    }
 
     return apiOk({ message: genericMessage });
   } catch (error) {
