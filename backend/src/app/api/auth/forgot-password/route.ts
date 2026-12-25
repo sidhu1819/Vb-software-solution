@@ -99,7 +99,7 @@ export async function POST(request: Request) {
     });
     if (!result.ok) {
       console.error("Password reset email failed:", result.error);
-      return apiOk({ message: genericMessage, mailError: result.error });
+      return apiError("Could not send the reset email right now. Try again in a bit or contact us for help.", 502);
     }
 
     return apiOk({ message: genericMessage });
