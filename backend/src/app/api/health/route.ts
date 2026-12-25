@@ -6,7 +6,11 @@ const headers = {
 };
 
 export function GET() {
-  return Response.json({ ok: true, service: "vb-api" }, { headers });
+  const auth = Boolean(
+    process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL,
+  ) && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY);
+  const email = Boolean(process.env.BREVO_API_KEY && process.env.EMAIL_FROM);
+  return Response.json({ ok: true, service: "vb-api", auth, email }, { headers });
 }
 
 export function OPTIONS() {
