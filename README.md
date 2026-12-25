@@ -183,7 +183,7 @@ ADMIN_EMAIL=vbsoftwaresolutions.founder@gmail.com
 SESSION_SECRET=same-value-as-frontend
 ```
 
-- **Supabase:** create a free project at https://supabase.com, open the SQL editor, run `supabase/schema.sql`, then copy the project URL and keys from Project Settings, API keys. The publishable (anon) key goes in `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The secret (service role) key goes in `SUPABASE_SERVICE_ROLE_KEY` and stays on the server. Never expose it in the browser.
+- **Supabase:** create a free project at https://supabase.com, open the SQL editor, run `supabase/schema.sql`, then copy the project URL and keys from Project Settings, API keys. The publishable (anon) key goes in `NEXT_PUBLIC_SUPABASE_ANON_KEY`. The secret (service role) key goes in `SUPABASE_SERVICE_ROLE_KEY` and stays on the server. Never expose it in the browser. New Supabase key names also work: `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY` are read when the main names are empty.
 - **Brevo:** create an account at https://app.brevo.com, open SMTP & API, create an API key, and verify a sender email under Senders, Domains & Dedicated IPs. Set `EMAIL_FROM` to a verified sender, like `VB Software Solutions <bookings@yourdomain.com>`. Use an API key (it starts with `xkeysib-`), not an SMTP key (`xsmtpsib-`).
 - **NEXT_PUBLIC_SITE_URL on Render:** the Vercel URL. It is used for CORS and for the login link in customer emails.
 

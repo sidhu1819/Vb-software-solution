@@ -110,8 +110,10 @@ function authConfig(): { url: string; serviceKey: string; anonKey: string } | nu
   const url = (process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")
     .trim()
     .replace(/\/+$/, "");
-  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
-  const anonKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "").trim() || serviceKey;
+  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SECRET_KEY ?? "").trim();
+  const anonKey =
+    (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY ?? "").trim() ||
+    serviceKey;
   if (!url || !serviceKey || !anonKey) return null;
   return { url, serviceKey, anonKey };
 }
