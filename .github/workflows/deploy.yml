@@ -26,11 +26,26 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Install packages
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Install backend packages
+        working-directory: backend
         run: npm ci
-      - name: Lint
+      - name: Lint backend
+        working-directory: backend
         run: npm run lint
-      - name: Build
+      - name: Build backend
+        working-directory: backend
+        run: npm run build
+      - name: Install frontend packages
+        working-directory: frontend
+        run: npm ci
+      - name: Lint frontend
+        working-directory: frontend
+        run: npm run lint
+      - name: Build frontend
+        working-directory: frontend
         run: npm run build
 
   deploy-render:
@@ -66,13 +81,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Install packages
+        working-directory: frontend
         run: npm ci
       - name: Install Vercel CLI
         run: npm install --global vercel@69.8.0
       - name: Pull Vercel project settings
+        working-directory: frontend
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
       - name: Build for Vercel
+        working-directory: frontend
         run: vercel build --prod --token="$VERCEL_TOKEN"
       - name: Deploy to Vercel
+        working-directory: frontend
         run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
