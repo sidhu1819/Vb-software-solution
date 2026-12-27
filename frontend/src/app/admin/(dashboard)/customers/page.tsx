@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { SetupNotice } from "@/components/setup-notice";
 import { StatusBadge } from "@/components/status-badge";
+import { AddCustomerForm } from "@/components/admin/add-customer-form";
 import { describeLoadError, serverApiGet } from "@/lib/backend";
 import { formatDateTime, type Customer, type ProjectWithCustomer } from "@/lib/types";
 
@@ -28,8 +29,8 @@ export default async function AdminCustomersPage() {
     <div className="flex flex-col gap-100">
       <h1 className="heading-4 text-brown-deep">Customers</h1>
       <p className="body-6 text-brown-soft">
-        Customer logins are created only when you accept a lead. No one can sign up from the
-        website.
+        Customer logins are created when you accept a lead, or you can create one below without a
+        booking. No one can sign up from the website.
       </p>
     </div>
   );
@@ -47,10 +48,15 @@ export default async function AdminCustomersPage() {
     <div className="flex flex-col gap-400">
       {header}
 
+      <section className="card flex flex-col gap-300 p-300 md:p-400">
+        <h2 className="heading-6 text-brown-deep">Create a customer login</h2>
+        <AddCustomerForm />
+      </section>
+
       {customers.length === 0 ? (
         <div className="card p-300">
           <p className="body-6 text-brown-soft">
-            No customers yet. Open a lead and accept it to create the first customer login.
+            No customers yet. Create a login above, or open a lead and accept it.
           </p>
         </div>
       ) : (
