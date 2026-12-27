@@ -171,16 +171,22 @@ export type LoginDetails = {
   email: string;
   password: string;
   loginUrl: string;
-  projectTitle: string;
+  projectTitle?: string;
 };
 
 export function buildLoginDetailsEmail(details: LoginDetails): EmailContent {
   const firstName = details.name.split(" ")[0] || details.name;
+  const introHtml = details.projectTitle
+    ? `Good news. We accepted your project <strong>${escapeHtml(details.projectTitle)}</strong>. You can follow progress, updates, files, invoices, and messages from your customer login.`
+    : "Your VB Software Solutions customer login is ready. You can follow projects, updates, files, invoices, and messages from your customer login.";
+  const introText = details.projectTitle
+    ? `Good news. We accepted your project "${details.projectTitle}". You can follow progress, updates, files, invoices, and messages from your customer login.`
+    : "Your VB Software Solutions customer login is ready. You can follow projects, updates, files, invoices, and messages from your customer login.";
 
   const html = emailShell(
     "Your customer login is ready",
     `<p style="margin:0 0 16px;">Hi ${escapeHtml(firstName)},</p>
-     <p style="margin:0 0 16px;">Good news. We accepted your project <strong>${escapeHtml(details.projectTitle)}</strong>. You can follow progress, updates, files, invoices, and messages from your customer login.</p>
+     <p style="margin:0 0 16px;">${introHtml}</p>
      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #eadcc3;border-bottom:1px solid #eadcc3;">
        ${detailRow("Login page", details.loginUrl)}
        ${detailRow("Email", details.email)}
@@ -194,7 +200,7 @@ export function buildLoginDetailsEmail(details: LoginDetails): EmailContent {
   const text = plainLines([
     `Hi ${firstName},`,
     "",
-    `Good news. We accepted your project "${details.projectTitle}". You can follow progress, updates, files, invoices, and messages from your customer login.`,
+    introText,
     "",
     `Login page: ${details.loginUrl}`,
     `Email: ${details.email}`,
@@ -207,7 +213,9 @@ export function buildLoginDetailsEmail(details: LoginDetails): EmailContent {
   ]);
 
   return {
-    subject: `Your customer login for ${details.projectTitle}`,
+    subject: details.projectTitle
+      ? `Your customer login for ${details.projectTitle}`
+      : "Your VB Software Solutions customer login",
     html,
     text,
   };
